@@ -106,3 +106,4 @@ COOKIE="你的Cookie" SCT_KEY="你的SENDKEY" python sign.py
 - **`DS_SALT` / `APP_VERSION`**：DS 动态签名用，被风控时可能需要跟随官方更新。
 
 扫码工具 [qr_login.py](qr_login.py) 顶部的 `SALT`（passport DS 盐）同理，失效时更新。
+ 
