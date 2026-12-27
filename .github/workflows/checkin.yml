@@ -8,6 +8,10 @@ on:
     #- cron: "47 3 * * *"   # UTC 3:47 = 北京 11:47（上一次没跑成功时兜底）
     #- cron: "13 8 * * *"   # UTC 8:13 = 北京 16:13（再兜一次，确保当天不断签）
   workflow_dispatch: {}        # 允许在 Actions 页面手动触发，方便测试
+  push:
+    # Muse 每天 9:23（日本时间）更新 .trigger 触发一次，弥补 schedule 延迟；
+    # schedule 保留作兜底。脚本对"已签到"会跳过，同一天多跑无害。
+    paths: [".trigger"]
 
 jobs:
   checkin:
@@ -28,7 +32,6 @@ jobs:
       - name: Run check-in
         env:
           COOKIE: ${{ secrets.COOKIE }}
-          SCT_KEY: ${{ secrets.SCT_KEY }}
         run: python sign.py
 
       # GitHub 会把"连续 60 天无仓库活动"的仓库里的 schedule 工作流自动停用
