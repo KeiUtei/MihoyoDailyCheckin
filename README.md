@@ -68,7 +68,7 @@ python get_cookie.py
 2. 仓库 → `Settings` → `Secrets and variables` → `Actions` → `New repository secret`，添加：
    - `COOKIE`：上面拿到的米游社 Cookie（必填）。
 3. 仓库 → `Actions` → 选 `Mihoyo Daily Check-in` → `Run workflow` 手动跑一次验证。
-4. 之后每天 **北京时间约 8:30** 自动执行（GitHub cron 有延迟，属正常；Muse 每天日本时间 9:23 更新 `.trigger` 另触发一次，schedule 保留作兜底，同一天多跑会跳过已签到）。
+4. Muse 每天**日本时间 9:23** 更新 `.trigger` 触发一次；GitHub schedule 保底为**日本时间 23:00**（GitHub cron 有延迟，属正常），同一天多跑会跳过已签到。
 
 ## 三、本地测试
 
