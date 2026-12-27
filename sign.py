@@ -4,10 +4,9 @@
 米哈游 国服米游社 自动签到（原神 / 星铁 / 绝区零）
 - 多账号：COOKIE 用 # 或换行分隔
 - 多游戏：自动跳过没有角色的游戏
-- 通知：Server酱 Turbo（SCT_KEY）推送到微信，标题随结果高亮
+- 结果只写 Actions 日志；失败以非零码退出（Actions 变红 + GitHub 失败邮件）
 环境变量：
   COOKIE   必填，米游社 Cookie（多个用 # 分隔）
-  SCT_KEY  选填，Server酱 Turbo 的 SENDKEY
 """
 
 import os
@@ -28,7 +27,7 @@ DS_SALT = "xV8v4Qu54lUKrEYFZkJhB8cuOh9Asafs"  # web 端 DS salt（如失效需�
 #
 # enabled: 该游戏的总开关。False = 完全跳过，连接口都不请求。
 #   要开/关某个游戏，只改这一列，别处都不用动。
-#   关掉的游戏会在日志和通知里明写"已关闭"，不做静默跳过 ——
+#   关掉的游戏会在日志里明写"已关闭"，不做静默跳过 ——
 #   否则哪天手滑关错了，只会看到"没签到"却找不到原因。
 GAMES = [
     {"name": "原神",   "biz": "hk4e_cn",  "act_id": "e202311201442471", "signgame": "hk4e",  "enabled": True},
@@ -160,39 +159,13 @@ def run_account(cookie: str, idx: int) -> str:
 
 
 def status_emoji(text: str) -> str:
-    """根据结果给通知标题选高亮图标。"""
+    """根据结果文本判定成败：❌ 失败 / ⚠️ 需人工介入 / ✅ 成功或已签过。"""
     if "❌" in text:
         return "❌"
     if "⚠️" in text:
         return "⚠️"
     return "✅"
 
-
-def notify(title: str, content: str) -> bool:
-    """推送 Server酱 通知。返回是否确实推送成功。
-
-    注意 requests 不抛异常 ≠ 推送成功：SCT_KEY 失效/额度用尽时
-    Server酱 照样返回 HTTP 200，只是 body 里 code != 0。
-    只看异常会在"通知根本没发出去"时打印"已推送"，把故障藏起来。
-    """
-    key = os.environ.get("SCT_KEY", "").strip()
-    if not key:
-        return True  # 有意不配通知，不算失败
-    try:
-        resp = requests.post(
-            f"https://sctapi.ftqq.com/{key}.send",
-            data={"title": title, "desp": content},
-            timeout=20,
-        )
-        body = resp.json()
-        if body.get("code") != 0:
-            print(f"通知推送被拒: {body.get('message')} (code={body.get('code')})")
-            return False
-        print("已推送 Server酱 通知")
-        return True
-    except Exception as e:  # noqa: BLE001
-        print(f"通知推送失败: {e}")
-        return False
 
 
 def main():
@@ -214,24 +187,14 @@ def main():
         time.sleep(random.uniform(2, 5))  # 账号间随机间隔，降低风控
 
     summary = "\n\n".join(results)
-    # 先定 status 再拼附注，保证附注文本永远不会污染成败判定
     status = status_emoji(summary)
+    print(f"签到结果判定: {status}")
 
-    body = summary
-    off = disabled_games()
-    if off:
-        body += "\n\n（已关闭：" + "/".join(g["name"] for g in off) + "）"
-    pushed = notify(f"{status} 米哈游签到结果", body)
-
-    # 失败时必须让 Actions 变红，换来一封 GitHub 失败邮件。
-    # 否则 Server酱 一旦失效，"其实一个都没签上"会被绿勾完全掩盖 —— 2026-09-01
-    # 就是这样：工作流被停用一周，唯一的感知渠道只剩通知，而通知也没了。
-    # 判定复用 status_emoji，和通知标题共用一套标准，避免两处漂移：
+    # 失败时必须让 Actions 变红，换来一封 GitHub 失败邮件，
+    # 否则"其实一个都没签上"会被绿勾掩盖。
     #   ✅ 全部成功或今天已签过 / ➖ 已签过 → 正常
     #   ❌ 签到失败 / ⚠️ 验证码拦截、没找到角色 → 都要人工介入
     if status != "✅":
-        raise SystemExit(1)
-    if not pushed:
         raise SystemExit(1)
 
 

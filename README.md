@@ -1,15 +1,14 @@
 # MihoyoDailyCheckin · 米哈游国服每日签到
 
-国服米游社每日签到，跑在 **GitHub Actions** 上每天定时执行，结果通过 **Server酱** 推送到微信。
+国服米游社每日签到，跑在 **GitHub Actions** 上每天定时执行，结果看 Actions 日志；失败时 Actions 变红并由 GitHub 发失败邮件。
 
 - 🎮 **多游戏 + 独立开关**：**原神 / 星铁 / 绝区零** 各有一个 `enabled` 开关，按需开关；没玩的游戏自动跳过
 - 👥 **多账号**：`COOKIE` 用 `#` 分隔即可
-- 🔔 **微信通知**：标题随结果高亮（✅ 成功 / ⚠️ 验证码 / ❌ 失败）
 - 📷 **扫码取 Cookie**：自带扫码登录工具，不用开发者工具手动抓；可直接写进 GitHub Secret，Cookie 不落屏
-- 🔔 **失败不静默**：签到失败或通知推送失败时以非零码退出，Actions 变红并发失败邮件
+- 🔔 **失败不静默**：签到失败时以非零码退出，Actions 变红并发失败邮件
 - ☁️ **全自动**：部署后无需开机，云端每天自动跑
 
-> ⚠️ **关于验证码**：国服签到接口会**随机触发 geetest 极验验证码**。多数情况能正常签到，偶尔被拦时通知里会显示「触发验证码」——这是国服自动签到的固有限制，不是 bug，隔天一般自动恢复，手动补签即可。
+> ⚠️ **关于验证码**：国服签到接口会**随机触发 geetest 极验验证码**。多数情况能正常签到，偶尔被拦时日志里会显示「触发验证码」——这是国服自动签到的固有限制，不是 bug，隔天一般自动恢复，手动补签即可。
 >
 > ⚠️ **风险提示**：自动签到属灰色地带，理论上有风险（实际极罕见）。介意者请勿使用。Cookie 等于账号登录态，**只填进 GitHub Secrets，切勿发给他人或提交到公开代码**。
 
@@ -19,7 +18,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `sign.py` | 签到主逻辑（多游戏 / 多账号 / 通知） |
+| `sign.py` | 签到主逻辑（多游戏 / 多账号） |
 | `qr_login.py` | 扫码登录获取 Cookie 的工具 |
 | `扫码取Cookie.cmd` | 双击即可运行 `qr_login.py`（免敲命令） |
 | `get_cookie.py` | 从浏览器直接读取 Cookie（备用） |
@@ -63,33 +62,24 @@ python get_cookie.py
 
 > 多账号：把每个账号的 Cookie 用 `#` 连成一行，如 `cookieA#cookieB`。
 
-## 二、获取 Server酱 SENDKEY（微信通知，可选）
-
-1. 打开 <https://sct.ftqq.com/> 用微信扫码登录。
-2. 复制 **SENDKEY**（形如 `SCTxxxxxxxxxxxx`）。
-3. 在后台「消息通道」绑定微信，确保能收到推送。
-
-> 不配 `SCT_KEY` 也能签到，只是没有微信通知，结果只在 Actions 日志里看。
-
-## 三、部署到 GitHub Actions
+## 二、部署到 GitHub Actions
 
 1. **Fork** 本仓库到你自己账号（或新建仓库放入这些文件）。
 2. 仓库 → `Settings` → `Secrets and variables` → `Actions` → `New repository secret`，添加：
    - `COOKIE`：上面拿到的米游社 Cookie（必填）。
-   - `SCT_KEY`：Server酱 SENDKEY（可选）。
 3. 仓库 → `Actions` → 选 `Mihoyo Daily Check-in` → `Run workflow` 手动跑一次验证。
-4. 之后每天 **北京时间约 8:30** 自动执行（GitHub cron 有延迟，属正常）。
+4. 之后每天 **北京时间约 8:30** 自动执行（GitHub cron 有延迟，属正常；Muse 每天日本时间 9:23 更新 `.trigger` 另触发一次，schedule 保留作兜底，同一天多跑会跳过已签到）。
 
-## 四、本地测试
+## 三、本地测试
 
 ```bash
 pip install -r requirements.txt
 
 # PowerShell
-$env:COOKIE="你的Cookie"; $env:SCT_KEY="你的SENDKEY"; python sign.py
+$env:COOKIE="你的Cookie"; python sign.py
 
 # bash
-COOKIE="你的Cookie" SCT_KEY="你的SENDKEY" python sign.py
+COOKIE="你的Cookie" python sign.py
 ```
 
 ---
@@ -99,7 +89,7 @@ COOKIE="你的Cookie" SCT_KEY="你的SENDKEY" python sign.py
 国服接口、签名、活动 ID 会随官方更新而变化，相关常量都集中在 [sign.py](sign.py) 顶部：
 
 - **`GAMES`**：每个游戏的开关与接口参数。
-  - `enabled`：该游戏的总开关，`False` = 完全跳过、连接口都不请求。**当前只开了原神**，星铁和绝区零是关的；要签就把对应行改成 `True`。关掉的游戏会在日志和通知里明写"已关闭"，不做静默跳过。
+  - `enabled`：该游戏的总开关，`False` = 完全跳过、连接口都不请求。**当前只开了原神**，星铁和绝区零是关的；要签就把对应行改成 `True`。关掉的游戏会在日志里明写"已关闭"，不做静默跳过。
   - `act_id`（签到活动 ID，见签到页 URL）和 `signgame`（luna 接口区分游戏的标识）。
   - 已实测：原神 `hk4e` / 星铁 `hkrpg` / 绝区零 `zzz`（注意绝区零的 biz 是 `nap_cn` 但 signgame 是 `zzz`，是个例外）。
   - 新增游戏或某游戏报 `retcode=-500001`，多半是 `act_id` 或 `signgame` 需更新。
